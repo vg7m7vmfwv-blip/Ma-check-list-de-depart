@@ -1,0 +1,110 @@
+
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ma Checklist Quotidienne</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f4f5f8;color:#172238;font-family:Arial,sans-serif}
+header{background:#101b33;color:white;padding:28px 20px;text-align:center}
+header h1{letter-spacing:3px;font-size:23px;margin:5px}
+header p{color:#d8b66a;font-size:11px;letter-spacing:2px}
+main{max-width:650px;margin:25px auto;padding:0 16px}
+.card{background:white;border-radius:16px;padding:22px;margin-bottom:18px;box-shadow:0 5px 20px #0000000c}
+h2{margin-top:0}
+input[type=text]{width:100%;padding:13px;border:1px solid #ddd;border-radius:9px;font-size:16px}
+button{background:#101b33;color:white;border:0;border-radius:9px;padding:13px 17px;font-weight:bold;cursor:pointer}
+.add{display:flex;gap:8px}
+.add input{flex:1;min-width:0}
+.task{display:flex;align-items:center;gap:12px;padding:14px 0;border-bottom:1px solid #eee}
+.task input{width:20px;height:20px;accent-color:#b18a39}
+.task.done span{text-decoration:line-through;color:#999}
+.task span{flex:1}
+.delete{background:transparent;color:#a33;padding:5px}
+.progress{height:9px;background:#eee;border-radius:20px;overflow:hidden}
+#bar{height:100%;width:0;background:#d8b66a;transition:.2s}
+#percent{font-weight:bold;color:#a17c35}
+footer{text-align:center;color:#999;font-size:10px;padding:25px}
+</style>
+</head>
+<body>
+<header>
+<p>VOTRE ROUTINE, VOTRE RYTHME</p>
+<h1>MA CHECKLIST</h1>
+</header>
+<main>
+<section class="card">
+<h2>Ma journée</h2>
+<p id="date"></p>
+<p>Ta progression : <strong id="percent">0%</strong></p>
+<div class="progress"><div id="bar"></div></div>
+<p id="count">0 tâche terminée</p>
+</section>
+<section class="card">
+<h2>Mes tâches</h2>
+<div class="add">
+<input id="newTask" type="text" placeholder="Ajouter une tâche...">
+<button onclick="addTask()">Ajouter</button>
+</div>
+<div id="tasks"></div>
+</section>
+</main>
+<footer>MA CHECKLIST QUOTIDIENNE • SIMPLE. RÉGULIER. EFFICACE.</footer>
+<script>
+let tasks=JSON.parse(localStorage.getItem("checklistTasks")||"[]");
+let savedDay=localStorage.getItem("checklistDay");
+function today(){
+ return new Intl.DateTimeFormat("en-CA",{
+  timeZone:"Europe/Paris",year:"numeric",month:"2-digit",day:"2-digit"
+ }).format(new Date());
+}
+function resetIfNewDay(){
+ let day=today();
+ if(savedDay!==day){
+  tasks=tasks.map(t=>({...t,done:false}));
+  savedDay=day;
+  localStorage.setItem("checklistDay",day);
+  save();
+ }
+}
+function save(){
+ localStorage.setItem("checklistTasks",JSON.stringify(tasks));
+ localStorage.setItem("checklistDay",today());
+}
+function render(){
+ resetIfNewDay();
+ document.getElementById("date").textContent=
+  new Intl.DateTimeFormat("fr-FR",{timeZone:"Europe/Paris",dateStyle:"full"}).format(new Date());
+ let area=document.getElementById("tasks");
+ area.innerHTML="";
+ tasks.forEach((t,i)=>{
+  let row=document.createElement("div");
+  row.className="task"+(t.done?" done":"");
+  let cb=document.createElement("input");
+  cb.type="checkbox";cb.checked=t.done;
+  cb.onchange=()=>{tasks[i].done=cb.checked;save();render()};
+  let label=document.createElement("span");
+  label.textContent=t.name;
+  let del=document.createElement("button");
+  del.className="delete";del.textContent="×";
+  del.onclick=()=>{tasks.splice(i,1);save();render()};
+  row.append(cb,label,del);area.append(row);
+ });
+ let done=tasks.filter(t=>t.done).length;
+ let pct=tasks.length?Math.round(done/tasks.length*100):0;
+ document.getElementById("percent").textContent=pct+"%";
+ document.getElementById("bar").style.width=pct+"%";
+ document.getElementById("count").textContent=done+" tâche(s) terminée(s) sur "+tasks.length;
+}
+function addTask(){
+ let input=document.getElementById("newTask");
+ let name=input.value.trim();
+ if(!name)return;
+ tasks.push({name,done:false});input.value="";save();render();
+}
+render();
+</script>
+</body>
+</html>
